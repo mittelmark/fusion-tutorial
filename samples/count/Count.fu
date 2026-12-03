@@ -1,0 +1,22 @@
+public class Count {
+    List<int>() mylist;
+	public Count() {
+		
+	}
+    public void PrintList!() {
+        mylist.Add(23);
+        mylist.Add(12);
+        mylist.Add(16);
+        for (int i=0; i < mylist.Count; i++) {
+            Console.Write($"{mylist[i]}\n");
+        }
+    }
+}
+/*
+public static class Main {
+    public static void Main() {
+        Count() C;
+        C.PrintList();
+    }
+}
+*/
