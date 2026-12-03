@@ -14,6 +14,9 @@ ARGS=
 FUFILE=Hello.fu
 CBASENAME=$(shell basename $(FUFILE) .fu)
 LBASENAME=$(shell basename $(FUFILE) .fu | tr [:upper:] [:lower:])
+# Python
+PY_INC = $(shell pkg-config --cflags python3)
+PY_LIB = $(shell pkg-config --libs python3)
 
 
 ## default: list existing tasks 
@@ -100,7 +103,15 @@ lua-run:
 	fut -o lua/$(LBASENAME).ts $(FUFILE)
 	cd lua && npx tstl $(LBASENAME).ts
 	cd lua && lua run-$(LBASENAME).lua
+py-swig:
+	fut -o py-run-swig/$(LBASENAME).c $(FUFILE)
+	cd py-run-swig && swig -python -module $(LBASENAME) -o $(LBASENAME)_wrap.c $(LBASENAME).i
+	cd py-run-swig && gcc -fPIC $(PY_INC) -c $(LBASENAME)_wrap.c -o $(LBASENAME)_wrap.o
+	cd py-run-swig && gcc -fPIC $(PY_INC) -c $(LBASENAME).c -o $(LBASENAME).o
+	cd py-run-swig && gcc -shared $(PY_INC) $(PY_LIB)  $(LBASENAME)_wrap.o $(LBASENAME).o -o $(LBASENAME).so
+	
 lua-swig: ## library creation using swig
+
 	fut -o lua-run-swig/$(LBASENAME).c $(FUFILE)
 	cd lua-run-swig && swig -lua -module $(LBASENAME) -o $(LBASENAME)_wrap.c $(LBASENAME).i
 	cd lua-run-swig && gcc -fPIC -I/usr/include/lua5.1 -c  $(LBASENAME)_wrap.c -o $(LBASENAME)_wrap.o
