@@ -103,13 +103,15 @@ lua-run:
 	fut -o lua/$(LBASENAME).ts $(FUFILE)
 	cd lua && npx tstl $(LBASENAME).ts
 	cd lua && lua run-$(LBASENAME).lua
+
 py-swig:
 	fut -o py-run-swig/$(LBASENAME).c $(FUFILE)
 	cd py-run-swig && swig -python -module $(LBASENAME) -o $(LBASENAME)_wrap.c $(LBASENAME).i
 	cd py-run-swig && gcc -fPIC $(PY_INC) -c $(LBASENAME)_wrap.c -o $(LBASENAME)_wrap.o
 	cd py-run-swig && gcc -fPIC $(PY_INC) -c $(LBASENAME).c -o $(LBASENAME).o
-	cd py-run-swig && gcc -shared $(PY_INC) $(PY_LIB)  $(LBASENAME)_wrap.o $(LBASENAME).o -o $(LBASENAME).so
-	
+	cd py-run-swig && gcc -shared $(PY_INC) $(PY_LIB)  $(LBASENAME)_wrap.o $(LBASENAME).o -o _$(LBASENAME).so
+	cd py-run-swig && python3 run-hello.py
+
 lua-swig: ## library creation using swig
 
 	fut -o lua-run-swig/$(LBASENAME).c $(FUFILE)

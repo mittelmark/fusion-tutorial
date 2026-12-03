@@ -1,7 +1,5 @@
 %module hello
 
-%module hello
-
 %{
 #include "hello.h"
     
