@@ -18,6 +18,11 @@ CFLAGS=$(shell pkg-config --cflags glib-2.0)
 LFLAGS=$(shell pkg-config --libs glib-2.0)
 PYCFLAGS=$(shell pkg-config --cflags python3)
 PYLFLAGS=$(shell pkg-config --libs python3)
+ifeq (, $(shell which dmd 2>/dev/null))
+dcom=ldc2
+else
+dcom=dmd
+endif
 ## default: list existing tasks 
 .PHONY: tasks
 tasks:  ## list all tasks
@@ -59,7 +64,7 @@ d-run:  ## create and run code translated to D-lang
 	echo "module $(LBASENAME);" > temp
 	cat d/$(LBASENAME).d >> temp
 	mv temp d/$(LBASENAME).d
-	dmd -of=bin/$(LBASENAME)-d d/run-$(LBASENAME).d d/$(LBASENAME).d
+	$(dcom) -of=bin/$(LBASENAME)-d d/run-$(LBASENAME).d d/$(LBASENAME).d
 	./bin/$(LBASENAME)-d
 
 java-run: ## create and run code translated to Java
