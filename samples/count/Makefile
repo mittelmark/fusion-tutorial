@@ -129,6 +129,14 @@ octave-run:
 	cd octave && mkoctfile $(LBASENAME)_wrap.cpp $(LBASENAME).c -o $(LBASENAME)
 	cd octave && octave run-$(LBASENAME).m
 
+perl-run:
+	fut -o perl/$(LBASENAME).c $(FUFILE)
+	cd perl && swig -perl -module $(LBASENAME) -o $(LBASENAME)_wrap.c $(LBASENAME).i
+	cd perl && gcc $(CFLAGS) -Doff64_t=__off64_t -fPIC -I/usr/lib64/perl5/CORE -c  $(LBASENAME)_wrap.c -o $(LBASENAME)_wrap.o	
+	cd perl && gcc $(CFLAGS) -Doff64_t=__off64_t -fPIC -I/usr/lib64/perl5/CORE -c  $(LBASENAME).c -o $(LBASENAME).o		
+	cd perl && gcc $(CFLAGS) -Doff64_t=__off64_t  -shared -I/usr/lib64/perl5/CORE  -L/usr/lib/x86_64-linux-gnu/  $(LBASENAME)_wrap.o $(LBASENAME).o $(LFLAGS) -lperl -o $(LBASENAME).so
+	cd perl && nm $(LBASENAME).so | grep PrintList
+	cd perl && perl -I. run-count.pl
 go-run:
 	fut -o go/$(LBASENAME).c $(FUFILE)
 	-rm go/go.mod
