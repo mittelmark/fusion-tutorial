@@ -11,7 +11,7 @@ CURRENT_MAKEFILE := $(lastword $(MAKEFILE_LIST))
 
 ## argument delegation
 ARGS=
-FUFILE=Hello.fu
+FUFILE=Count.fu
 CBASENAME=$(shell basename $(FUFILE) .fu)
 LBASENAME=$(shell basename $(FUFILE) .fu | tr [:upper:] [:lower:])
 CFLAGS=$(shell pkg-config --cflags glib-2.0)
@@ -32,13 +32,17 @@ c-run:  ## create and run code translated to C
 
 cpp-run: ## create and run code translated to C++
 	fut -o cpp/$(LBASENAME).cpp $(FUFILE)
-	g++ cpp/$(LBASENAME).cpp cpp/run-$(LBASENAME).cpp -o bin/$(LBASENAME)-cpp
+	g++ -std=c++20 cpp/$(LBASENAME).cpp cpp/run-$(LBASENAME).cpp -o bin/$(LBASENAME)-cpp
 	./bin/$(LBASENAME)-cpp
 
 cs-run: ## create and run code translated to C-Sharp
-	fut -o cs/$(LBASENAME).cs $(FUFILE)
-	mcs cs/$(LBASENAME).cs cs/run-$(LBASENAME).cs -out:bin/$(LBASENAME)-cs
-	mono bin/$(LBASENAME)-cs 	 
+	-rm -rf MainApp
+	DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet new console -n MainApp --no-restore --force
+	rm MainApp/Program.cs
+	fut -D CSHARP $(FUFILE) -o MainApp/$(LBASENAME).cs
+	cp cs/run-count.cs MainApp/
+	cd MainApp && DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet build -c Release
+	./MainApp/bin/Release/net10.0/MainApp
 
 d-run:  ## create and run code translated to D-lang
 	fut -o d/$(LBASENAME).d $(FUFILE)
@@ -59,8 +63,7 @@ js-run:  ## create and run code translated to JavaScript
 
 ts-run: ## create and run code translated to Typescript and the Javascript
 	fut -o ts/$(LBASENAME).ts $(FUFILE)
-	tsc ts/$(LBASENAME).ts
-	node ts/run-$(LBASENAME).js
+	bun ts/run-$(LBASENAME).ts
 
 swift-run: ## create and run code translated to Swift
 	## Download tar.gz: https://www.swift.org/install/linux/debian/12/
