@@ -129,9 +129,11 @@ octave-run:
 	cd octave && mkoctfile $(LBASENAME)_wrap.cpp $(LBASENAME).c -o $(LBASENAME)
 	cd octave && octave run-$(LBASENAME).m
 
-go-cgo-run:
+go-run:
 	fut -o go/$(LBASENAME).c $(FUFILE)
-	cd go && go run run-$(LBASENAME).go
+	-rm go/go.mod
+	cd go && go mod init example.com/count-example
+	cd go && go run .
 
 go-swig-run:
 	fut -o goswig/sdk/$(LBASENAME).c $(FUFILE)
