@@ -104,8 +104,8 @@ tcl-run:  ## create and run code translated to C and then wrapped with Swig as a
 r-run:
 	fut -o R/$(LBASENAME).c $(FUFILE)
 	cd R && swig -r -module $(LBASENAME) $(LBASENAME).i
-	cd R && R CMD SHLIB hello_wrap.c hello.c -o hello.so
-	cd R && Rscript run-hello.R
+	cd R && PKG_CPPFLAGS="$(CFLAGS)" PKG_LIBS="$(LFLAGS)" R CMD SHLIB $(LBASENAME)_wrap.c $(LBASENAME).c  -o $(LBASENAME).so
+	cd R && Rscript run-$(LBASENAME).R
 v-run:
 	## example: https://github.com/vlang/v/blob/master/examples/c_interop_wkhtmltopdf.v
 	fut -o v/$(LBASENAME).c $(FUFILE)

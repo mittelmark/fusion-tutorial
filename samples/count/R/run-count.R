@@ -1,0 +1,5 @@
+dyn.load(paste("count", .Platform$dynlib.ext, sep=""))
+source("count.R")
+cacheMetaData(1)
+cnt = Count_New()
+Count_PrintList(cnt)
