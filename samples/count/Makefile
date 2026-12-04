@@ -16,6 +16,8 @@ CBASENAME=$(shell basename $(FUFILE) .fu)
 LBASENAME=$(shell basename $(FUFILE) .fu | tr [:upper:] [:lower:])
 CFLAGS=$(shell pkg-config --cflags glib-2.0)
 LFLAGS=$(shell pkg-config --libs glib-2.0)
+PYCFLAGS=$(shell pkg-config --cflags python3)
+PYLFLAGS=$(shell pkg-config --libs python3)
 ## default: list existing tasks 
 .PHONY: tasks
 tasks:  ## list all tasks
@@ -24,6 +26,14 @@ tasks:  ## list all tasks
 py-run: ## create and run code translated to python 
 	fut -o py/$(LBASENAME).py $(FUFILE)
 	python3 py/run-$(LBASENAME).py
+
+pyswig-run: ## create and run code translated to python 
+	fut -o pyswig/$(LBASENAME).c $(FUFILE)
+	cd pyswig && swig -python -module $(LBASENAME) $(LBASENAME).i                ## create the interface
+	cd pyswig && gcc $(CFLAGS) $(PYCFLAGS) -fPIC -c $(LBASENAME).c                            ## compile the FU generated code
+	cd pyswig && gcc $(CFLAGS) $(PYCFLAGS)  -fPIC -c $(LBASENAME)_wrap.c -I/usr/include/tcl8.6 ## compile the SWIG generated code
+	cd pyswig && gcc $(CFLAGS) $(PYCFLAGS)  -shared $(LBASENAME).o $(LBASENAME)_wrap.o $(LFLAGS) $(PYLFLAGS) -o _$(LBASENAME).so    ## combine both to a Tcl library
+	python3 pyswig/run-$(LBASENAME).py
 
 c-run:  ## create and run code translated to C
 	fut -o c/$(LBASENAME).c $(FUFILE)
@@ -81,10 +91,10 @@ swift-run: ## create and run code translated to Swift
 tcl-run:  ## create and run code translated to C and then wrapped with Swig as a Tcl library
 	fut -o tcl/$(LBASENAME).c $(FUFILE)
 	cd tcl && swig -tcl8 -module $(LBASENAME) $(LBASENAME).i                ## create the interface
-	cd tcl && gcc -fPIC -c $(LBASENAME).c                            ## compile the FU generated code
-	cd tcl && gcc -fPIC -c $(LBASENAME)_wrap.c -I/usr/include/tcl8.6 ## compile the SWIG generated code
-	cd tcl && gcc -shared $(LBASENAME).o $(LBASENAME)_wrap.o -o $(LBASENAME).so    ## combine both to a Tcl library
-	cd tcl && echo "load ./$(LBASENAME).so; puts [Hello_GetMessage];" | tclsh     ## execute the code
+	cd tcl && gcc $(CFLAGS) -fPIC -c $(LBASENAME).c                            ## compile the FU generated code
+	cd tcl && gcc $(CFLAGS) -fPIC -c $(LBASENAME)_wrap.c -I/usr/include/tcl8.6 ## compile the SWIG generated code
+	cd tcl && gcc $(CFLAGS) -shared $(LBASENAME).o $(LBASENAME)_wrap.o $(LFLAGS) -o $(LBASENAME).so    ## combine both to a Tcl library
+	tclsh tcl/run-count.tcl
 
 r-run:
 	fut -o R/$(LBASENAME).c $(FUFILE)
@@ -99,18 +109,14 @@ v-run:
 	cd v && LD_LIBRARY_PATH=. v .
 	./v/v
 	
-lua-run:
-	fut -o lua/$(LBASENAME).ts $(FUFILE)
-	cd lua && npx tstl $(LBASENAME).ts
+lua-run: ## library creation using swig
+	fut -o lua/$(LBASENAME).c $(FUFILE)
+	cd lua && swig -lua -module $(LBASENAME) -o $(LBASENAME)_wrap.c $(LBASENAME).i
+	cd lua && gcc $(CFLAGS) -fPIC -I/usr/include/lua5.1 -c  $(LBASENAME)_wrap.c -o $(LBASENAME)_wrap.o
+	cd lua && gcc $(CFLAGS) -fPIC -I/usr/include/lua5.1 -c  $(LBASENAME).c -o $(LBASENAME).o
+	cd lua && gcc $(CFLAGS) -shared -I/usr/include/lua5.1 -L/usr/lib/x86_64-linux-gnu/  $(LBASENAME)_wrap.o $(LBASENAME).o $(LFLAGS) -o $(LBASENAME).so
+	cd lua && nm $(LBASENAME).so | grep PrintList
 	cd lua && lua run-$(LBASENAME).lua
-lua-swig: ## library creation using swig
-	fut -o lua-run-swig/$(LBASENAME).c $(FUFILE)
-	cd lua-run-swig && swig -lua -module $(LBASENAME) -o $(LBASENAME)_wrap.c $(LBASENAME).i
-	cd lua-run-swig && gcc -fPIC -I/usr/include/lua5.1 -c  $(LBASENAME)_wrap.c -o $(LBASENAME)_wrap.o
-	cd lua-run-swig && gcc -fPIC -I/usr/include/lua5.1 -c  $(LBASENAME).c -o $(LBASENAME).o
-	cd lua-run-swig && gcc -shared -I/usr/include/lua5.1 -L/usr/lib/x86_64-linux-gnu/  $(LBASENAME)_wrap.o $(LBASENAME).o -o $(LBASENAME).so
-	cd lua-run-swig && nm $(LBASENAME).so | grep GetMessage
-	cd lua-run-swig && lua run-$(LBASENAME).lua
 octave-run:
 	## sudo apt install octave-dev
 	fut -o octave/$(LBASENAME).c $(FUFILE)
