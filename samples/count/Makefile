@@ -123,10 +123,10 @@ lua-run: ## library creation using swig
 	cd lua && nm $(LBASENAME).so | grep PrintList
 	cd lua && lua run-$(LBASENAME).lua
 octave-run:
-	## sudo apt install octave-dev
+	## sudo apt install octave-dev or sudo dnf intall octave-devel
 	fut -o octave/$(LBASENAME).c $(FUFILE)
 	cd octave && swig -octave -module $(LBASENAME) -o $(LBASENAME)_wrap.cpp $(LBASENAME).i
-	cd octave && mkoctfile $(LBASENAME)_wrap.cpp $(LBASENAME).c -o $(LBASENAME)
+	cd octave && mkoctfile $(CFLAGS) $(LBASENAME)_wrap.cpp $(LBASENAME).c $(LFLAGS) -o $(LBASENAME)
 	cd octave && octave run-$(LBASENAME).m
 
 perl-run:
