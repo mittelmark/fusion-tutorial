@@ -1,0 +1,14 @@
+# The xlist runner compiles the C code that `fut` generated next to it
+# (see `make rust-run` in the parent Makefile) and links glib-2.0 - all of
+# that happens in build.rs, so no crates are needed and no network access
+# is required at build time.
+
+[package]
+name = "xlist"
+version = "0.1.0"
+edition = "2021"
+
+[build-dependencies]
+
+[profile.dev]
+opt-level = 0

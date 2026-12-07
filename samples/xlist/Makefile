@@ -15,6 +15,7 @@
 #              make ts-run       - fut -> TypeScript (bun)
 #              make swift-run    - fut -> Swift (swift build/run)
 #              make go-run       - fut -> C -> cgo/go run
+#              make rust-run     - fut -> C -> Rust FFI / cargo run
 #              make py-swig-run  - fut -> C -> Swig -> Python
 #              make tcl-swig-run - fut -> C -> Swig -> Tcl
 #              make lua-swig-run - fut -> C -> Swig -> Lua
@@ -60,7 +61,7 @@ tasks:  ## list all tasks
 	@grep -Eo '^[-a-z0-9]+:.+' $(CURRENT_MAKEFILE) | sed -E 's/^([-a-z0-9]+):.*##/\1\t- /'
 
 folders: ## create the output folders
-	for folder in bin c cpp cs d go java js ts py py-swig R ruby swift tcl lua perl octave; do if [ ! -d $$folder ]; then mkdir -p $$folder ; fi ; done
+	for folder in bin c cpp cs d go java js ts py py-swig R ruby swift tcl lua perl octave rust; do if [ ! -d $$folder ]; then mkdir -p $$folder ; fi ; done
 
 py-run: folders ## create and run code translated to Python
 	fut $(FUFILE) -o py/$(LBASENAME).py
@@ -115,6 +116,12 @@ swift-run: folders ## create and run code translated to Swift
 go-run: folders ## create and run code calling the C code from Go via cgo
 	fut $(FUFILE) -o go/$(LBASENAME).c
 	cd go && go run .
+
+rust-run: folders ## create and run code calling the C code from Rust via FFI
+	fut $(FUFILE) -o rust/$(LBASENAME).c
+	mkdir -p rust/src
+	cp rust/run-$(LBASENAME).rs rust/src/main.rs
+	cd rust && cargo run
 
 py-swig-run: folders ## create a Python module from the C code using Swig
 	fut $(FUFILE) -o py-swig/$(LBASENAME).c

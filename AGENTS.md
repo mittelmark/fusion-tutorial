@@ -20,13 +20,13 @@ transpile-and-run a sample (`make -C samples/hello py-run`) or rebuild `tutorial
   entries, `Mean(List<double>)` -> mean skipping missing values (R's
   `na.rm = TRUE` semantics; 0.0 if nothing is left) and
   `CountMissing(List<double>)` -> number of missing values.
-  Fut targets live in `c/ cpp/ cs/ d/ go/ java/ js/ swift/ ts/ py/` (Go is
-  reached through cgo, not through fut), the SWIG targets in
-  `py-swig/ tcl/ lua/ perl/ R/ ruby/ octave/`. Its SWIG interface is one shared
-  `xlist.i` dispatching on `SWIGPYTHON`/`SWIGLUA`/`SWIGTCL`/`SWIGPERL`/
+  Fut targets live in `c/ cpp/ cs/ d/ go/ java/ js/ swift/ ts/ py/ rust/`
+  (Go is reached through cgo and Rust through FFI, not through fut), the SWIG
+  targets in `py-swig/ tcl/ lua/ perl/ R/ ruby/ octave/`. Its SWIG interface is
+  one shared `xlist.i` dispatching on `SWIGPYTHON`/`SWIGLUA`/`SWIGTCL`/`SWIGPERL`/
   `SWIGR`/`SWIGRUBY`/`SWIGOCTAVE` to `xlist_{py,lua,tcl,perl,r,ruby,octave}.i`
   typemaps — the same pattern as `samples/swig/glist*.i`; run scripts are in the
-  language dirs. All 17 targets print `3 4 5 6 0 2 3 2.5 1`.
+  language dirs. All 18 targets print `3 4 5 6 0 2 3 2.5 1`.
 - `tutorial/tutorial.Rmd` → `tutorial/tutorial.html` (both committed). Not R/knitr:
   it is built with `tmdoc` + `mndoc` (the author's Tcl tools, in `~/.local/bin`).
 - Tutorial snippets live in `tutorial/code/*.fu` and `tutorial/assets/*` and are
@@ -56,8 +56,9 @@ transpile-and-run a sample (`make -C samples/hello py-run`) or rebuild `tutorial
     (below); the target works afterwards.
 - Verified end-to-end on this machine: every `samples/xlist` target
   (`py-run c-run cpp-run cs-run d-run java-run js-run ts-run swift-run go-run
-  py-swig-run tcl-swig-run lua-swig-run perl-swig-run r-swig-run ruby-swig-run
-  octave-swig-run`), plus `py-run`/`c-run`/`cpp-run` in `samples/hello`.
+  rust-run py-swig-run tcl-swig-run lua-swig-run perl-swig-run r-swig-run
+  ruby-swig-run octave-swig-run`), plus `py-run`/`c-run`/`cpp-run` in
+  `samples/hello`.
 - Environment quirks that bite non-interactive shells (agents run `bash -c`, which
   does not read `~/.bash_profile`):
   - `bun` (needed by every `ts-run`) lives in `~/.bun/bin` and is only on PATH
@@ -97,9 +98,10 @@ tmdoc tutorial.Rmd - --toc true | mndoc - tutorial.html --css tmdoc.css
   `tclsh` 9.0.2 with `tcl-devel`, `lua` 5.4.8 with `lua-devel`, `dotnet` 11.0.100,
   `swift` 6.4.3 (swiftly, `~/.local/share/swiftly/bin`), `perl` 5.42 with CORE
   headers + `libperl.so`, `R` 4.5.3 with `R-devel` headers, `ruby` 3.4.13 with
-  `ruby-devel` headers, `go` 1.26.11, `octave` 10.2 with `octave-devel`
-  (`mkoctfile`), `pkg-config` (glib-2.0, tcl, lua). `dnf` works but `sudo` needs a
-  password, so any further `-devel` install is the user's call.
+  `ruby-devel` headers, `go` 1.26.11, `rustc`/`cargo` 1.100.0 (dnf), `octave`
+  10.2 with `octave-devel` (`mkoctfile`), `pkg-config` (glib-2.0, tcl, lua).
+  `dnf` works but `sudo` needs a password, so any further `-devel` install is
+  the user's call.
 - Absent: `mcs`/mono, `gccgo`, `v`, `tsc`, `php`, `guile` — so `go`-via-SWIG,
   `v-run` and any PHP/Guile SWIG target would need `gccgo`/`php-cli`+`php-devel`/
   `guile-devel` first.
@@ -152,6 +154,18 @@ tmdoc tutorial.Rmd - --toc true | mndoc - tutorial.html --css tmdoc.css
   runner uses `g_array_append_vals` (not `g_array_append_val`) and `unsafe.Slice`
   on `GArray.data` (not `g_array_index`), plus `C.guint`/`C.gconstpointer` casts —
   plain `size_t`/`unsafe.Pointer` arguments are type errors.
+- Rust in `samples/xlist` is **plain FFI, not cgo/Swig**: `rust/Cargo.toml`,
+   `rust/build.rs` and `rust/run-xlist.rs` are committed (no `[dependencies]`, so
+   no network at build time). `make rust-run` runs `fut XList.fu -o rust/xlist.c`,
+   copies the hand-written runner into `rust/src/main.rs` (cargo needs the `.rs`
+   under `src/`), then `cargo run`. `build.rs` shells out to `pkg-config`/`cc`/`ar`
+   with plain `std` (no `cc`/`pkg-config` crates): it compiles `rust/xlist.c` with
+   the glib cflags, archives it to `libxlist.a` in `OUT_DIR`, and emits
+   `cargo:rustc-link-*` for it plus the `-L/-l` pairs from
+   `pkg-config --libs glib-2.0`. `target/` is gitignored. The `XList` struct must
+   hold a field (`_opaque: usize`) to be FFI-safe — a zero-field struct warns
+   `improper_ctypes`. Same 1-byte-`bool` rule as Go: `List<bool>` is read from
+   `GArray.data` as `u8 != 0`.
 - SWIG Octave: the wrapper is **C++** (`swig -octave -o xlist_wrap.cpp`) built with
   `mkoctfile … -o xlist` → `xlist.oct`, loaded by the runner's first bare line
   `xlist`. Two API gotchas in `xlist_octave.i`: the predicate is `ov.isnumeric()`

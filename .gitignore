@@ -23,6 +23,8 @@ samples/*/*/obj/
 samples/*/MainApp/
 samples/*/swift/.build/
 samples/*/swift/Sources/
+samples/*/rust/target/
+samples/*/rust/src/
 
 # --- SWIG wrappers: `swig -<lang> -o <name>_wrap.c(pp) <name>.i` -----------
 *_wrap.c
