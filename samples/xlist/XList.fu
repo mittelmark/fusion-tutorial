@@ -20,6 +20,42 @@
 		 }
 		 return(y);
 	 }
+	 /// Returns the 0-based indices of all elements which are true.
+	 public List<int>() Which (List<bool> flags) {
+		 List<int>() idx ;
+		 for (int i = 0; i < flags.Count; i++) {
+			 if (flags[i]) {
+				 idx.Add(i);
+			 }
+		 }
+		 return(idx);
+	 }
+	 /// Returns the mean of the values, missing values (NaN) are skipped
+	 /// like R's mean(xs, na.rm = TRUE), 0.0 if nothing is left.
+	 public double Mean (List<double> xs) {
+		 double s = 0.0;
+		 int n = 0;
+		 for (int i = 0; i < xs.Count; i++) {
+			 if (!Math.IsNaN(xs[i])) {
+				 s = s + xs[i];
+				 n = n + 1;
+			 }
+		 }
+		 if (n > 0) {
+			 s = s / n;
+		 }
+		 return(s);
+	 }
+	 /// Returns the number of missing values (NaN) in the list.
+	 public int CountMissing (List<double> xs) {
+		 int n = 0;
+		 for (int i = 0; i < xs.Count; i++) {
+			 if (Math.IsNaN(xs[i])) {
+				 n = n + 1;
+			 }
+		 }
+		 return(n);
+	 }
  }
  
 

@@ -1,0 +1,62 @@
+# Everything below is produced by the sample Makefiles
+# (`make -C samples/<sample> <lang>-run`) and can be regenerated at any time.
+# The hand-written files that live next to it - the `run-*` / `Run*` runners and
+# the `*.i` / `*.fu` sources - are *not* ignored.
+
+# --- object files, libraries, runtime caches -------------------------------
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.dll
+*.oct
+*.exe
+*.class
+*.pyc
+__pycache__/
+
+# --- output folders created by the `folders` target ------------------------
+samples/*/bin/
+samples/*/*/bin/
+samples/*/*/obj/
+samples/*/MainApp/
+samples/*/swift/.build/
+samples/*/swift/Sources/
+
+# --- SWIG wrappers: `swig -<lang> -o <name>_wrap.c(pp) <name>.i` -----------
+*_wrap.c
+*_wrap.cpp
+*_wrap.cxx
+*_wrap.h
+
+# --- sources emitted by `fut -o <dir>/<sample>.<ext>` ----------------------
+#     (C, C++, C#, D, Java, JS, Python, R, TypeScript, ... - each one sits in
+#      its own language folder next to the runner that imports it)
+samples/*/*/*.c
+samples/*/*/*.h
+samples/*/*/*.cpp
+samples/*/*/*.hpp
+samples/*/*/*.cs
+samples/*/*/*.csproj
+samples/*/*/*.d
+samples/*/*/*.java
+samples/*/*/*.js
+samples/*/*/*.pm
+samples/*/*/*.py
+samples/*/*/*.R
+samples/*/*/*.ts
+
+# ... but not the hand-written runners in those folders:
+!samples/*/*/run-*
+!samples/*/*/Run*
+# ... keeping the compiled outputs ignored (the Run* pattern would otherwise
+# resurrect e.g. java/RunXList.class):
+*.class
+# ... nor the hand-written C sources of the go-c example:
+!samples/*/go-c/*.c
+!samples/*/go-c/*.h
+
+# --- editor backups ---------------------------------------------------------
+*~
+*.~[0-9]*

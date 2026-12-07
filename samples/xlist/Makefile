@@ -14,10 +14,14 @@
 #              make js-run       - fut -> JavaScript (node)
 #              make ts-run       - fut -> TypeScript (bun)
 #              make swift-run    - fut -> Swift (swift build/run)
+#              make go-run       - fut -> C -> cgo/go run
 #              make py-swig-run  - fut -> C -> Swig -> Python
 #              make tcl-swig-run - fut -> C -> Swig -> Tcl
 #              make lua-swig-run - fut -> C -> Swig -> Lua
 #              make perl-swig-run- fut -> C -> Swig -> Perl
+#              make r-swig-run   - fut -> C -> Swig -> R
+#              make ruby-swig-run- fut -> C -> Swig -> Ruby
+#              make octave-swig-run - fut -> C -> Swig -> Octave
 #
 # Authors:     Detlef Groth, University of Potsdam, Germany
 #
@@ -46,6 +50,9 @@ LUA_CFLAGS ?= $(shell pkg-config --cflags lua 2>/dev/null || echo -I/usr/include
 PERL_CFLAGS ?= $(shell perl -MConfig -e 'print "-I$$Config{archlib}/CORE"')
 PERL_DEFS ?= -Doff64_t=__off64_t
 PERL_LIBS ?= -lperl
+## ruby-devel installs ruby.h under rubyhdrdir/archhdrdir (empty on Fedora,
+## /usr/include/ruby-X.Y.Z elsewhere)
+RUBY_CFLAGS ?= $(shell ruby -rrbconfig -e 'puts "-I#{RbConfig::CONFIG["rubyhdrdir"]} -I#{RbConfig::CONFIG["rubyarchhdrdir"]}"')
 
 ## default: list existing tasks 
 .PHONY: tasks
@@ -53,7 +60,7 @@ tasks:  ## list all tasks
 	@grep -Eo '^[-a-z0-9]+:.+' $(CURRENT_MAKEFILE) | sed -E 's/^([-a-z0-9]+):.*##/\1\t- /'
 
 folders: ## create the output folders
-	for folder in bin c cpp cs d java js ts py py-swig swift tcl lua perl; do if [ ! -d $$folder ]; then mkdir -p $$folder ; fi ; done
+	for folder in bin c cpp cs d go java js ts py py-swig R ruby swift tcl lua perl octave; do if [ ! -d $$folder ]; then mkdir -p $$folder ; fi ; done
 
 py-run: folders ## create and run code translated to Python
 	fut $(FUFILE) -o py/$(LBASENAME).py
@@ -105,6 +112,10 @@ swift-run: folders ## create and run code translated to Swift
 	cd swift && swift build
 	cd swift && swift run $(LBASENAME)
 
+go-run: folders ## create and run code calling the C code from Go via cgo
+	fut $(FUFILE) -o go/$(LBASENAME).c
+	cd go && go run .
+
 py-swig-run: folders ## create a Python module from the C code using Swig
 	fut $(FUFILE) -o py-swig/$(LBASENAME).c
 	swig -python -module $(LBASENAME) -Ipy-swig -o py-swig/$(LBASENAME)_wrap.c $(LBASENAME).i
@@ -136,3 +147,23 @@ perl-swig-run: folders ## create a Perl library from the C code using Swig
 	cd perl && gcc $(GLIB_CFLAGS) $(PERL_CFLAGS) $(PERL_DEFS) -fPIC -c $(LBASENAME)_wrap.c
 	cd perl && gcc -shared $(GLIB_LIBS) $(LBASENAME).o $(LBASENAME)_wrap.o $(PERL_LIBS) -o $(LBASENAME).so
 	cd perl && perl -I. run-$(LBASENAME).pl
+
+r-swig-run: folders ## create an R library from the C code using Swig
+	fut $(FUFILE) -o R/$(LBASENAME).c
+	swig -r -module $(LBASENAME) -IR -outdir R -o R/$(LBASENAME)_wrap.c $(LBASENAME).i
+	cd R && PKG_CPPFLAGS="$(GLIB_CFLAGS)" PKG_LIBS="$(GLIB_LIBS)" R CMD SHLIB $(LBASENAME).c $(LBASENAME)_wrap.c -o $(LBASENAME).so
+	cd R && Rscript run-$(LBASENAME).R
+
+ruby-swig-run: folders ## create a Ruby library from the C code using Swig
+	fut $(FUFILE) -o ruby/$(LBASENAME).c
+	swig -ruby -module $(LBASENAME) -Iruby -o ruby/$(LBASENAME)_wrap.c $(LBASENAME).i
+	cd ruby && gcc $(GLIB_CFLAGS) $(RUBY_CFLAGS) -fPIC -c $(LBASENAME).c
+	cd ruby && gcc $(GLIB_CFLAGS) $(RUBY_CFLAGS) -fPIC -c $(LBASENAME)_wrap.c
+	cd ruby && gcc -shared $(GLIB_LIBS) $(LBASENAME).o $(LBASENAME)_wrap.o -o $(LBASENAME).so
+	cd ruby && ruby run-$(LBASENAME).rb
+
+octave-swig-run: folders ## create an Octave library from the C code using Swig
+	fut $(FUFILE) -o octave/$(LBASENAME).c
+	swig -octave -module $(LBASENAME) -Ioctave -o octave/$(LBASENAME)_wrap.cpp $(LBASENAME).i
+	cd octave && mkoctfile $(GLIB_CFLAGS) $(LBASENAME).c $(LBASENAME)_wrap.cpp -o $(LBASENAME) $(GLIB_LIBS)
+	cd octave && octave -q run-$(LBASENAME).m

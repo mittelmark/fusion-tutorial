@@ -10,4 +10,13 @@ void main() {
     foreach (e; y.data) {
         writeln(e);
     }
+    auto flags = Array!bool(true, false, true, true);
+    auto idx = xl.which(&flags);
+    foreach (e; idx.data) {
+        writeln(e);
+    }
+    // double.nan (missing value) - mean skips it, countMissing counts it
+    auto xs = Array!double(1.0, double.nan, 4.0);
+    writeln(xl.mean(&xs));
+    writeln(xl.countMissing(&xs));
 }
