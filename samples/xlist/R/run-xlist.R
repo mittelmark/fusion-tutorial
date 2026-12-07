@@ -1,0 +1,6 @@
+dyn.load(paste("xlist", .Platform$dynlib.ext, sep=""))
+source("xlist.R")
+xl = XList_New()
+y = XList_AddValue(xl, c(1,2,3,4), 2)
+cat(y, sep="\n")
+XList_Delete(xl)
