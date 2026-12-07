@@ -27,6 +27,12 @@ transpile-and-run a sample (`make -C samples/hello py-run`) or rebuild `tutorial
   `SWIGR`/`SWIGRUBY`/`SWIGOCTAVE` to `xlist_{py,lua,tcl,perl,r,ruby,octave}.i`
   typemaps — the same pattern as `samples/swig/glist*.i`; run scripts are in the
   language dirs. All 18 targets print `3 4 5 6 0 2 3 2.5 1`.
+- `samples/gqueue` — `GQueue.CountWords(Queue<string>)` -> int and
+  `GQueue.Front(Queue<string>)` -> string. A second sample that shows
+  `Queue<T>` mapping to a native container. **Only the 9 high-level direct
+  targets build** (`cpp cs d java js ts swift py`); `c-run` is disabled in the
+  Makefile because the C backend that `fut` emits for `Queue<string>` (a GLib
+  `GQueue`) does not compile — see `samples/gqueue/BUG.md`.
 - `tutorial/tutorial.Rmd` → `tutorial/tutorial.html` (both committed). Not R/knitr:
   it is built with `tmdoc` + `mndoc` (the author's Tcl tools, in `~/.local/bin`).
 - Tutorial snippets live in `tutorial/code/*.fu` and `tutorial/assets/*` and are
@@ -57,7 +63,9 @@ transpile-and-run a sample (`make -C samples/hello py-run`) or rebuild `tutorial
 - Verified end-to-end on this machine: every `samples/xlist` target
   (`py-run c-run cpp-run cs-run d-run java-run js-run ts-run swift-run go-run
   rust-run py-swig-run tcl-swig-run lua-swig-run perl-swig-run r-swig-run
-  ruby-swig-run octave-swig-run`), plus `py-run`/`c-run`/`cpp-run` in
+  ruby-swig-run octave-swig-run`), the 9 high-level `samples/gqueue` targets
+  (`py-run cpp-run cs-run d-run java-run js-run ts-run swift-run`; `c-run` is
+  disabled, see `samples/gqueue/BUG.md`), plus `py-run`/`c-run`/`cpp-run` in
   `samples/hello`.
 - Environment quirks that bite non-interactive shells (agents run `bash -c`, which
   does not read `~/.bash_profile`):

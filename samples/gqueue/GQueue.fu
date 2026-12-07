@@ -1,0 +1,16 @@
+/// Description of class.
+public class GQueue {
+	public GQueue() {
+	}
+	/// Returns the number of elements in the queue.
+	public int CountWords (Queue<string> q) {
+		return(q.Count);
+	}
+	/// Returns the front element, "" for an empty queue.
+	public string Front (Queue<string> q) {
+		if (q.Count == 0) {
+			return("");
+		}
+		return(q.Peek());
+	}
+}
