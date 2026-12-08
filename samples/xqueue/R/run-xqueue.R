@@ -1,0 +1,7 @@
+dyn.load(paste("xqueue", .Platform$dynlib.ext, sep=""))
+source("xqueue.R")
+xq = XQueue_New()
+q = c("the", "quick", "brown", "fox")
+cat(XQueue_CountWords(xq, q), "\n", sep = "")
+cat(XQueue_Front(xq, q), "\n", sep = "")
+XQueue_Delete(xq)
