@@ -69,7 +69,7 @@ py-run: folders ## create and run code translated to Python
 	python3 py/run-$(LBASENAME).py
 
 c-run: folders ## create and run code translated to C
-	fut $(FUFILE) -o c/$(LBASENAME).c
+	fut -D C $(FUFILE) -o c/$(LBASENAME).c
 	gcc $(GLIB_CFLAGS) c/$(LBASENAME).c c/run-$(LBASENAME).c -o bin/$(LBASENAME)-c $(GLIB_LIBS)
 	./bin/$(LBASENAME)-c
 
@@ -115,17 +115,17 @@ swift-run: folders ## create and run code translated to Swift
 	cd swift && swift run $(LBASENAME)
 
 go-run: folders ## create and run code calling the C code from Go via cgo
-	fut $(FUFILE) -o go/$(LBASENAME).c
+	fut -D C $(FUFILE) -o go/$(LBASENAME).c
 	cd go && go run .
 
 rust-run: folders ## create and run code calling the C code from Rust via FFI
-	fut $(FUFILE) -o rust/$(LBASENAME).c
+	fut -D C $(FUFILE) -o rust/$(LBASENAME).c
 	mkdir -p rust/src
 	cp rust/run-$(LBASENAME).rs rust/src/main.rs
 	cd rust && cargo run
 
 py-swig-run: folders ## create a Python module from the C code using Swig
-	fut $(FUFILE) -o py-swig/$(LBASENAME).c
+	fut -D C $(FUFILE) -o py-swig/$(LBASENAME).c
 	swig -python -module $(LBASENAME) -Ipy-swig -o py-swig/$(LBASENAME)_wrap.c $(LBASENAME).i
 	cd py-swig && gcc $(GLIB_CFLAGS) $(PY_CFLAGS) -fPIC -c $(LBASENAME).c
 	cd py-swig && gcc $(GLIB_CFLAGS) $(PY_CFLAGS) -fPIC -c $(LBASENAME)_wrap.c
@@ -133,7 +133,7 @@ py-swig-run: folders ## create a Python module from the C code using Swig
 	cd py-swig && python3 run-$(LBASENAME).py
 
 tcl-swig-run: folders ## create a Tcl library from the C code using Swig
-	fut $(FUFILE) -o tcl/$(LBASENAME).c
+	fut -D C $(FUFILE) -o tcl/$(LBASENAME).c
 	swig -tcl8 -module $(LBASENAME) -Itcl -o tcl/$(LBASENAME)_wrap.c $(LBASENAME).i
 	cd tcl && gcc $(GLIB_CFLAGS) $(TCL_CFLAGS) -fPIC -c $(LBASENAME).c
 	cd tcl && gcc $(GLIB_CFLAGS) $(TCL_CFLAGS) -fPIC -c $(LBASENAME)_wrap.c
@@ -141,7 +141,7 @@ tcl-swig-run: folders ## create a Tcl library from the C code using Swig
 	tclsh tcl/run-$(LBASENAME).tcl
 
 lua-swig-run: folders ## create a Lua library from the C code using Swig
-	fut $(FUFILE) -o lua/$(LBASENAME).c
+	fut -D C $(FUFILE) -o lua/$(LBASENAME).c
 	swig -lua -module $(LBASENAME) -Ilua -o lua/$(LBASENAME)_wrap.c $(LBASENAME).i
 	cd lua && gcc $(GLIB_CFLAGS) $(LUA_CFLAGS) -fPIC -c $(LBASENAME).c
 	cd lua && gcc $(GLIB_CFLAGS) $(LUA_CFLAGS) -fPIC -c $(LBASENAME)_wrap.c
@@ -149,7 +149,7 @@ lua-swig-run: folders ## create a Lua library from the C code using Swig
 	cd lua && lua run-$(LBASENAME).lua
 
 perl-swig-run: folders ## create a Perl library from the C code using Swig
-	fut $(FUFILE) -o perl/$(LBASENAME).c
+	fut -D C $(FUFILE) -o perl/$(LBASENAME).c
 	swig -perl5 -module $(LBASENAME) -Iperl -outdir perl -o perl/$(LBASENAME)_wrap.c $(LBASENAME).i
 	cd perl && gcc $(GLIB_CFLAGS) $(PERL_CFLAGS) $(PERL_DEFS) -fPIC -c $(LBASENAME).c
 	cd perl && gcc $(GLIB_CFLAGS) $(PERL_CFLAGS) $(PERL_DEFS) -fPIC -c $(LBASENAME)_wrap.c
@@ -157,13 +157,13 @@ perl-swig-run: folders ## create a Perl library from the C code using Swig
 	cd perl && perl -I. run-$(LBASENAME).pl
 
 r-swig-run: folders ## create an R library from the C code using Swig
-	fut $(FUFILE) -o R/$(LBASENAME).c
+	fut -D C $(FUFILE) -o R/$(LBASENAME).c
 	swig -r -module $(LBASENAME) -IR -outdir R -o R/$(LBASENAME)_wrap.c $(LBASENAME).i
 	cd R && PKG_CPPFLAGS="$(GLIB_CFLAGS)" PKG_LIBS="$(GLIB_LIBS)" R CMD SHLIB $(LBASENAME).c $(LBASENAME)_wrap.c -o $(LBASENAME).so
 	cd R && Rscript run-$(LBASENAME).R
 
 ruby-swig-run: folders ## create a Ruby library from the C code using Swig
-	fut $(FUFILE) -o ruby/$(LBASENAME).c
+	fut -D C $(FUFILE) -o ruby/$(LBASENAME).c
 	swig -ruby -module $(LBASENAME) -Iruby -o ruby/$(LBASENAME)_wrap.c $(LBASENAME).i
 	cd ruby && gcc $(GLIB_CFLAGS) $(RUBY_CFLAGS) -fPIC -c $(LBASENAME).c
 	cd ruby && gcc $(GLIB_CFLAGS) $(RUBY_CFLAGS) -fPIC -c $(LBASENAME)_wrap.c
@@ -171,7 +171,7 @@ ruby-swig-run: folders ## create a Ruby library from the C code using Swig
 	cd ruby && ruby run-$(LBASENAME).rb
 
 octave-swig-run: folders ## create an Octave library from the C code using Swig
-	fut $(FUFILE) -o octave/$(LBASENAME).c
+	fut -D C $(FUFILE) -o octave/$(LBASENAME).c
 	swig -octave -module $(LBASENAME) -Ioctave -o octave/$(LBASENAME)_wrap.cpp $(LBASENAME).i
 	cd octave && mkoctfile $(GLIB_CFLAGS) $(LBASENAME).c $(LBASENAME)_wrap.cpp -o $(LBASENAME) $(GLIB_LIBS)
 	cd octave && octave -q run-$(LBASENAME).m

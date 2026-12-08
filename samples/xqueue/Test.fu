@@ -1,0 +1,66 @@
+/// Description of class.
+public class Test {
+	public Test() {
+	}
+	/// Dequeue() and put back with Enqueue() - the queue is left unchanged.
+	public int SumInt (Queue<int>! q) {
+		int n = q.Count;
+		int sum = 0;
+		for (int i = 0; i < n; i++) {
+			int value = q.Dequeue();
+			sum = sum + value;
+			q.Enqueue(value);
+		}
+		return(sum);
+	}
+	/// Returns the mean of the values of a double queue, missing values
+	/// (NaN) are skipped like R's mean(xs, na.rm = TRUE), 0.0 if empty.
+	public double MeanDouble (Queue<double>! q) {
+		int n = q.Count;
+		double sum = 0.0;
+		int count = 0;
+		for (int i = 0; i < n; i++) {
+#if C
+			// fut's C backend unboxes a popped double with a plain
+			// (double) pointer cast, which is not valid C - take the
+			// union-punned pointer that Enqueue wrote apart instead
+			// (see BUG.md)
+			double value = 0.0;
+			native {
+			union { gpointer p; double f; } u;
+			u.p = g_queue_pop_head(q);
+			value = u.f;
+			}
+#else
+			double value = q.Dequeue();
+#endif
+			if (!Math.IsNaN(value)) {
+				sum = sum + value;
+				count = count + 1;
+			}
+			q.Enqueue(value);
+		}
+		if (count > 0) {
+			sum = sum / count;
+		}
+		return(sum);
+	}
+	public static void Main(string[] args) {
+		Console.WriteLine("Hello World!");
+		Queue<int>() q;
+		Queue<double>() r;		
+		q.Enqueue(1);
+		q.Enqueue(2);
+		q.Enqueue(3);		
+		q.Dequeue();
+		Test() t;
+		int x = t.SumInt(q);
+		Console.WriteLine($"x is {x}");
+		r.Enqueue(1.0);
+		r.Enqueue(2.0);		
+		r.Enqueue(3.0);
+		r.Dequeue();
+		double m = t.MeanDouble(r);
+		Console.WriteLine($"mean of r is {m}");
+	}
+}
