@@ -7,10 +7,31 @@ package main
 #cgo pkg-config: glib-2.0
 #include <stdlib.h>
 #include "xqueue.h"
+
+// Box the elements of the numeric queues exactly the way fut's C backend
+// stores them: int and bool values with GINT_TO_POINTER - the C backend
+// reads ints back with GPOINTER_TO_INT and casts a popped bool pointer
+// straight to bool, so false must be the NULL pointer GINT_TO_POINTER(0)
+// yields. Doubles are union-punned, the bit pattern MeanDouble reads back
+// (see BUG.md). The helpers are static because cgo compiles the preamble
+// into more than one translation unit.
+static gpointer box_int(int value)
+{
+	return GINT_TO_POINTER(value);
+}
+
+static gpointer box_double(double value)
+{
+	union { double f; gpointer p; } u;
+	u.p = NULL;
+	u.f = value;
+	return u.p;
+}
 */
 import "C"
 import (
 	"fmt"
+	"math"
 	"unsafe"
 )
 
@@ -37,5 +58,38 @@ func main() {
 	}
 	C.g_queue_clear(q) // removes any remaining (freed) slots
 	C.g_queue_free(q)  // free the queue structure itself (no per-element func)
+
+	// Queue<int> - box_int does GINT_TO_POINTER, a macro cgo cannot call
+	// itself; nothing is allocated, the ints live in the pointer slot
+	iq := C.g_queue_new()
+	for _, v := range []int{1, 2, 3, 4} {
+		C.g_queue_push_tail(iq, C.box_int(C.int(v)))
+	}
+	fmt.Println(int(C.XQueue_SumInt(xq, iq)))
+	C.g_queue_free(iq)
+
+	// Queue<bool> - box_int(0) is the NULL pointer that CountTrue casts
+	// to false, box_int(1) the non-NULL one it casts to true
+	bq := C.g_queue_new()
+	for _, v := range []bool{true, false, true, true} {
+		var value C.int
+		if v {
+			value = 1
+		}
+		C.g_queue_push_tail(bq, C.box_int(value))
+	}
+	fmt.Println(int(C.XQueue_CountTrue(xq, bq)))
+	C.g_queue_free(bq)
+
+	// Queue<double> - box_double pushes the raw bits, the union pun of the
+	// generated C reads them back; math.NaN() is the missing value the
+	// mean skips
+	dq := C.g_queue_new()
+	for _, v := range []float64{1.0, math.NaN(), 4.0} {
+		C.g_queue_push_tail(dq, C.box_double(C.double(v)))
+	}
+	fmt.Println(float64(C.XQueue_MeanDouble(xq, dq)))
+	C.g_queue_free(dq)
+
 	C.XQueue_Delete(xq)
 }
