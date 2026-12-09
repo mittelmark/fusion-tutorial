@@ -1,4 +1,9 @@
 /// Description of class.
+///
+/// The queue parameter names are part of the SWIG interface: xqueue.i
+/// scopes its element typemaps by parameter name - q for Queue<string>,
+/// iq for Queue<int>, bq for Queue<bool> and dq for Queue<double> - so
+/// renaming a parameter here requires renaming the matching typemap.
 public class XQueue {
 	public XQueue() {
 	}
@@ -16,20 +21,20 @@ public class XQueue {
 	/// Returns the sum of all elements of an integer queue.
 	/// A queue has no foreach/indexing, so the elements are taken with
 	/// Dequeue() and put back with Enqueue() - the queue is left unchanged.
-	public int SumInt (Queue<int>! q) {
-		int n = q.Count;
+	public int SumInt (Queue<int>! iq) {
+		int n = iq.Count;
 		int sum = 0;
 		for (int i = 0; i < n; i++) {
-			int value = q.Dequeue();
+			int value = iq.Dequeue();
 			sum = sum + value;
-			q.Enqueue(value);
+			iq.Enqueue(value);
 		}
 		return(sum);
 	}
 	/// Returns the mean of the values of a double queue, missing values
 	/// (NaN) are skipped like R's mean(xs, na.rm = TRUE), 0.0 if empty.
-	public double MeanDouble (Queue<double>! q) {
-		int n = q.Count;
+	public double MeanDouble (Queue<double>! dq) {
+		int n = dq.Count;
 		double sum = 0.0;
 		int count = 0;
 		for (int i = 0; i < n; i++) {
@@ -41,17 +46,17 @@ public class XQueue {
 			double value = 0.0;
 			native {
 			union { gpointer p; double f; } u;
-			u.p = g_queue_pop_head(q);
+			u.p = g_queue_pop_head(dq);
 			value = u.f;
 			}
 #else
-			double value = q.Dequeue();
+			double value = dq.Dequeue();
 #endif
 			if (!Math.IsNaN(value)) {
 				sum = sum + value;
 				count = count + 1;
 			}
-			q.Enqueue(value);
+			dq.Enqueue(value);
 		}
 		if (count > 0) {
 			sum = sum / count;
@@ -60,15 +65,15 @@ public class XQueue {
 	}
 	/// Returns the number of true elements of a boolean queue.
 	/// The queue is left unchanged (see SumInt).
-	public int CountTrue (Queue<bool>! q) {
-		int n = q.Count;
+	public int CountTrue (Queue<bool>! bq) {
+		int n = bq.Count;
 		int count = 0;
 		for (int i = 0; i < n; i++) {
-			bool value = q.Dequeue();
+			bool value = bq.Dequeue();
 			if (value) {
 				count = count + 1;
 			}
-			q.Enqueue(value);
+			bq.Enqueue(value);
 		}
 		return(count);
 	}

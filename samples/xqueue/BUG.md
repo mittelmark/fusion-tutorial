@@ -84,3 +84,35 @@ high-level targets (`py c cpp cs d java js ts swift` - of which all but
 
 Delete the `#if C` block and the `-D C` flags once a fut release fixes
 `WriteQueueGet`.
+
+## `Queue<T>!` in the Swift backend (fut 3.3.10)
+
+`make swift-run` does not build, and nothing the runner can do changes
+that - the errors are in the **generated** `swift/Sources/xqueue/xqueue.swift`:
+
+```
+xqueue.swift:37:24: error: cannot convert value of type 'Int32' to specified type 'Int'
+xqueue.swift:37:24: error: cannot use mutating member on immutable value: 'iq' is a 'let' constant
+xqueue.swift:39:7:  error: cannot use mutating member on immutable value: 'iq' is a 'let' constant
+xqueue.swift:52:27: error: cannot use mutating member on immutable value: 'dq' is a 'let' constant
+xqueue.swift:57:7:  error: cannot use mutating member on immutable value: 'dq' is a 'let' constant
+xqueue.swift:72:25: error: cannot use mutating member on immutable value: 'bq' is a 'let' constant
+xqueue.swift:76:7:  error: cannot use mutating member on immutable value: 'bq' is a 'let' constant
+```
+
+Two backend problems, one per method family:
+
+- the mutating methods (`SumInt`, `MeanDouble`, `CountTrue` - all marked
+  `Queue<T>!` in `XQueue.fu`) are emitted with the Swift default
+  `let` parameter, then `removeFirst()`/`append()` are called on it.
+  Swift parameters are immutable unless declared `var` or `inout`, so the
+  queue rotation needs a `var`/`inout` parameter (or a local copy);
+- `sumInt` is declared `(_ q: [Int32])` but does
+  `let value: Int = q.removeFirst()` - `Int32` is not `Int`.
+
+`swift/run-xqueue.swift` is already written against the intended API
+(`sumInt([Int32])`, `meanDouble([Double])`, `countTrue([Bool])`) and
+produces no errors of its own, so the target should start working as soon
+as the Swift backend emits the right parameter modifiers and converts the
+popped element. Every other target of this sample runs (verified: `py c
+cpp cs d java js ts go rust` plus the seven SWIG targets).
