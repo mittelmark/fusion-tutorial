@@ -39,6 +39,7 @@ GLIB_CFLAGS=$(shell pkg-config --cflags glib-2.0)
 GLIB_LIBS=$(shell pkg-config --libs glib-2.0)
 PY_CFLAGS=$(shell pkg-config --cflags python3)
 PY_LIBS=$(shell pkg-config --libs python3)
+DCOMP=$(shell which ldc2 2>/dev/null || dmd)
 ## javac (27) and the java runtime (25) come from different JDKs on this machine,
 ## so compile the classes for the installed runtime - override with
 ## e.g. `make java-run JAVAC_RELEASE=` if javac and java already match
@@ -90,7 +91,7 @@ d-run: folders ## create and run code translated to D
 	echo "module $(LBASENAME);" > temp
 	cat d/$(LBASENAME).d >> temp
 	mv temp d/$(LBASENAME).d
-	dmd -of=bin/$(LBASENAME)-d d/run-$(LBASENAME).d d/$(LBASENAME).d
+	$(DCOMP) -of=bin/$(LBASENAME)-d d/run-$(LBASENAME).d d/$(LBASENAME).d
 	./bin/$(LBASENAME)-d
 
 java-run: folders ## create and run code translated to Java
