@@ -43,7 +43,7 @@ GLIB_CFLAGS=$(shell pkg-config --cflags glib-2.0)
 GLIB_LIBS=$(shell pkg-config --libs glib-2.0)
 PY_CFLAGS=$(shell pkg-config --cflags python3)
 PY_LIBS=$(shell pkg-config --libs python3)
-DCOMP=$(shell which ldc2 2>/dev/null || dmd)
+DCOMP=$(shell which ldc2 2>/dev/null || which dmd 2>/dev/null)
 ## javac (27) and the java runtime (25) come from different JDKs on this machine
 JAVAC_RELEASE ?= $(shell java -version 2>&1 | sed -nE 's/.*version "1\.([0-9]+).*/\1/p; s/.*version "([0-9]+)\..*/\1/p' | head -1)
 ## Swig include flags - empty if the headers live in the default include path

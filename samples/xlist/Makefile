@@ -39,7 +39,7 @@ GLIB_CFLAGS=$(shell pkg-config --cflags glib-2.0)
 GLIB_LIBS=$(shell pkg-config --libs glib-2.0)
 PY_CFLAGS=$(shell pkg-config --cflags python3)
 PY_LIBS=$(shell pkg-config --libs python3)
-DCOMP=$(shell which ldc2 2>/dev/null || dmd)
+DCOMP=$(shell which ldc2 2>/dev/null || which dmd 2>/dev/null)
 ## javac (27) and the java runtime (25) come from different JDKs on this machine,
 ## so compile the classes for the installed runtime - override with
 ## e.g. `make java-run JAVAC_RELEASE=` if javac and java already match
@@ -86,12 +86,15 @@ cs-run: folders ## create and run code translated to C# using dotnet
 	cd cs && DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet build -c Release
 	./cs/bin/Release/*/$(LBASENAME)
 
+test:
+	echo "$(DCOMP) d/$(LBASENAME).d d/run-$(LBASENAME).d -of=bin/$(LBASENAME)-d"
+
 d-run: folders ## create and run code translated to D
 	fut $(FUFILE) -o d/$(LBASENAME).d
 	echo "module $(LBASENAME);" > temp
 	cat d/$(LBASENAME).d >> temp
 	mv temp d/$(LBASENAME).d
-	$(DCOMP) -of=bin/$(LBASENAME)-d d/run-$(LBASENAME).d d/$(LBASENAME).d
+	$(DCOMP) d/$(LBASENAME).d d/run-$(LBASENAME).d -of=bin/$(LBASENAME)-d
 	./bin/$(LBASENAME)-d
 
 java-run: folders ## create and run code translated to Java
